@@ -1,0 +1,16 @@
+# API
+fastapi[standard]
+
+# 
+langchain
+langchain-openai
+pydantic-settings
+
+# Database
+sqlalchemy
+psycopg[binary]
+alembic
+
+# PDF
+pymupdf
+python-multipart
