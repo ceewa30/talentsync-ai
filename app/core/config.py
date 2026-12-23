@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+
 class Settings(BaseSettings):
     APP_NAME: str = "TalentSync AI"
     APP_ENV: str = "development"
@@ -11,12 +12,10 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-5.4-mini"
 
-    DATABASE_URL: str = (
-        "postgresql+psycopg://talentsync_user:talentsync_pass@localhost:5432/talentsync_db"
-    )
+    DATABASE_URL: str = "postgresql+psycopg://talentsync_user:talentsync_pass@localhost:5432/talentsync_db"
 
     model_config = SettingsConfigDict(
-        env_file= BASE_DIR /".env",
+        env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )

@@ -1,4 +1,3 @@
-
 from langchain_openai import ChatOpenAI
 
 from app.core.config import settings
@@ -10,9 +9,7 @@ def get_llm() -> ChatOpenAI:
     """
 
     if not settings.OPENAI_API_KEY.strip():
-        raise RuntimeError(
-            "OPENAI_API_KEY is not configured."
-        )
+        raise RuntimeError("OPENAI_API_KEY is not configured.")
 
     return ChatOpenAI(
         model=settings.OPENAI_MODEL,

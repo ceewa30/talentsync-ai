@@ -29,7 +29,7 @@ from app.core.config import settings
 from app.database.base import Base
 
 # Import models so Alembic can discover them
-from app.models.resume import Resume
+from app.models import Resume, Job
 
 target_metadata = Base.metadata
 

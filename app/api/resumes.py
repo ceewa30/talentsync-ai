@@ -157,9 +157,7 @@ def parse_resume(
 
     # Step 4: Process resume using AI
     try:
-        parsed_resume = parse_resume_with_ai(
-            resume_text
-        )
+        parsed_resume = parse_resume_with_ai(resume_text)
 
     except OpenAIError:
         logger.error("OpenAI resume parsing request failed.")
@@ -195,9 +193,7 @@ def parse_resume(
                 detail="Resume not found.",
             )
 
-        resume.parsed_data = parsed_resume.model_dump(
-            mode="json"
-        )
+        resume.parsed_data = parsed_resume.model_dump(mode="json")
 
         db.commit()
         db.refresh(resume)
@@ -232,8 +228,3 @@ def get_resume(
         )
 
     return resume
-
-
-        
-
-        

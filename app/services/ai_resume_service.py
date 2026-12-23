@@ -1,4 +1,3 @@
-
 from app.ai.llm import get_llm
 from app.ai.prompts import RESUME_PARSING_PROMPT
 from app.schemas.parsed_resume import ParsedResume
@@ -25,13 +24,9 @@ def parse_resume_with_ai(
 
     chain = RESUME_PARSING_PROMPT | structured_llm
 
-    result = chain.invoke(
-        {"resume_text": resume_text}
-    )
+    result = chain.invoke({"resume_text": resume_text})
 
     if not isinstance(result, ParsedResume):
-        raise ValueError(
-            "AI did not return a valid parsed resume."
-        )
+        raise ValueError("AI did not return a valid parsed resume.")
 
     return result

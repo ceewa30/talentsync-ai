@@ -5,18 +5,11 @@ from app.core.config import settings
 
 # Create database engine
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    pool_pre_ping=True,
-    echo=settings.DEBUG
-)
+engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True, echo=settings.DEBUG)
 
 # Create database connection
-SessionLocal = sessionmaker(
-    bind=engine,
-    autoflush=False,
-    autocommit=False
-)
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
 
 # Dependency for FastAPI
 def get_db():

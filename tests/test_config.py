@@ -2,6 +2,7 @@ from pathlib import Path
 from pytest import MonkeyPatch
 from app.core.config import Settings
 
+
 def test_default_settings(monkeypatch: MonkeyPatch) -> None:
     """Ensure environment variables don't interfere with default checks."""
     monkeypatch.delenv("APP_NAME", raising=False)
@@ -12,11 +13,13 @@ def test_default_settings(monkeypatch: MonkeyPatch) -> None:
     assert config.APP_NAME == "TalentSync AI"
     assert config.APP_ENV == "development"
     assert config.DEBUG is True
-    assert config.OPENAI_API_KEY== ""
-    assert config.OPENAI_MODEL == "gpt-4.1-mini"
-    assert(
-        config.DATABASE_URL == "postgresql+psycopg://talentsync_user:talentsync_pass@localhost:5432/talentsync_db"
+    assert config.OPENAI_API_KEY == ""
+    assert config.OPENAI_MODEL == "gpt-5.4-mini"
+    assert (
+        config.DATABASE_URL
+        == "postgresql+psycopg://talentsync_user:talentsync_pass@localhost:5432/talentsync_db"
     )
+
 
 def test_env_variable_overrides(monkeypatch: MonkeyPatch) -> None:
     monkeypatch.setenv("APP_NAME", "RoleFit AI")
@@ -32,6 +35,7 @@ def test_env_variable_overrides(monkeypatch: MonkeyPatch) -> None:
     assert config.DEBUG is False
     assert config.OPENAI_API_KEY == "sk-test-12345"
     assert config.DATABASE_URL == "postgresql+psycopg://user:pass@db:5432/prod"
+
 
 def test_env_file_loading(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)

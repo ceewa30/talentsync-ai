@@ -13,8 +13,9 @@ async def health_check():
     return {
         "status": "healthy",
         "application": "TalentSync AI",
-        "message": "API is running successfully"
+        "message": "API is running successfully",
     }
+
 
 @router.get("/database")
 def database_health(db: Session = Depends(get_db)):
@@ -25,11 +26,8 @@ def database_health(db: Session = Depends(get_db)):
         return {
             "status": "connected",
             "database": "PostgreSQL",
-            "application": "TalentSync AI"
+            "application": "TalentSync AI",
         }
 
     except SQLAlchemyError:
-        raise HTTPException(
-            status_code=503,
-            detail="Database connection failed"
-        )
+        raise HTTPException(status_code=503, detail="Database connection failed")

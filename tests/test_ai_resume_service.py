@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -38,25 +37,16 @@ def test_parse_resume_with_ai():
     mock_chain.invoke.return_value = expected
 
     with (
-        patch(
-            "app.services.ai_resume_service.get_llm"
-        ),
-        patch(
-            "app.services.ai_resume_service.RESUME_PARSING_PROMPT"
-        ) as mock_prompt,
+        patch("app.services.ai_resume_service.get_llm"),
+        patch("app.services.ai_resume_service.RESUME_PARSING_PROMPT") as mock_prompt,
     ):
         mock_prompt.__or__.return_value = mock_chain
 
-        result = parse_resume_with_ai(
-            "John Smith, Python and FastAPI developer."
-        )
+        result = parse_resume_with_ai("John Smith, Python and FastAPI developer.")
 
         assert result.full_name == "John Smith"
         assert "Python" in result.technical_skills
 
         mock_chain.invoke.assert_called_once_with(
-            {
-                "resume_text":
-                    "John Smith, Python and FastAPI developer."
-            }
+            {"resume_text": "John Smith, Python and FastAPI developer."}
         )

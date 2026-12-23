@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 
+
 class StructureModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -8,15 +9,15 @@ class WorkExperience(StructureModel):
     company: str | None
     job_title: str | None
     start_date: str | None
-    end_date: str| None
+    end_date: str | None
     responsibilities: list[str]
 
 
 class Education(StructureModel):
     institution: str | None
-    degree : str | None
+    degree: str | None
     field_of_study: str | None
-    graduation_year : str | None
+    graduation_year: str | None
 
 
 class ParsedResume(StructureModel):
