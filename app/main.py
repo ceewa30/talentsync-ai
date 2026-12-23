@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.api.health import router as health_router
+from app.api.resumes import router as resume_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -25,3 +26,8 @@ app.include_router(
     tags=["Health"]
 )
 
+app.include_router(
+    resume_router,
+    prefix="/api/v1/resumes",
+    tags=["Resumes"],
+)

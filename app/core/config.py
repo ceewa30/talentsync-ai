@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     OPENAI_API_KEY: str = ""
-    OPENAI_MODEL: str = "gpt-4.1-mini"
+    OPENAI_MODEL: str = "gpt-5.4-mini"
 
     DATABASE_URL: str = (
         "postgresql+psycopg://talentsync_user:talentsync_pass@localhost:5432/talentsync_db"
