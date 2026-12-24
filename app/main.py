@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.api.health import router as health_router
 from app.api.jobs import router as job_router
+from app.api.matches import router as match_router
 from app.api.resumes import router as resume_router
 from app.core.config import settings
 
@@ -33,4 +34,10 @@ app.include_router(
     job_router,
     prefix="/api/v1/jobs",
     tags=["Jobs"],
+)
+
+app.include_router(
+    match_router,
+    prefix="/api/v1/matches",
+    tags=["Matches"],
 )
