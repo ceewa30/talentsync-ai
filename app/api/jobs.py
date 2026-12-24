@@ -1,4 +1,5 @@
 import logging
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import (
@@ -20,7 +21,6 @@ from app.models.job import Job
 from app.schemas.job import JobCreate, JobResponse
 from app.services.ai_job_service import parse_job_with_ai
 
-
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 )
 def create_job(
     payload: JobCreate,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ):
     try:
         job = Job(
@@ -64,9 +64,9 @@ def create_job(
     response_model=list[JobResponse],
 )
 def list_jobs(
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=20, ge=1, le=100),
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
+    skip: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
     statement = (
         select(Job)
@@ -85,7 +85,7 @@ def list_jobs(
 )
 def get_job(
     job_id: UUID,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ):
     job = db.get(Job, job_id)
 
@@ -105,7 +105,7 @@ def get_job(
 )
 def parse_job(
     job_id: UUID,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ):
     job = db.get(Job, job_id)
 
@@ -189,7 +189,7 @@ def parse_job(
 )
 def delete_job(
     job_id: UUID,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ):
     job = db.get(Job, job_id)
 

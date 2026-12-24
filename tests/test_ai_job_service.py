@@ -83,7 +83,7 @@ def test_invalid_ai_response():
         mock_prompt.__or__.return_value = mock_chain
 
         with pytest.raises(
-            ValueError,
+            TypeError,
             match="AI did not return valid job requirements",
         ):
             parse_job_with_ai("Python developer with FastAPI experience.")

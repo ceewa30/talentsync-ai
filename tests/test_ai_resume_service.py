@@ -18,7 +18,7 @@ def test_empty_resume():
 
 def test_parse_resume_with_ai():
     expected = ParsedResume(
-        full_name="John Smith",
+        full_name="Siva Kumar",
         email=None,
         phone=None,
         location=None,
@@ -42,11 +42,11 @@ def test_parse_resume_with_ai():
     ):
         mock_prompt.__or__.return_value = mock_chain
 
-        result = parse_resume_with_ai("John Smith, Python and FastAPI developer.")
+        result = parse_resume_with_ai("Siva Kumar, Python and FastAPI developer.")
 
-        assert result.full_name == "John Smith"
+        assert result.full_name == "Siva Kumar"
         assert "Python" in result.technical_skills
 
         mock_chain.invoke.assert_called_once_with(
-            {"resume_text": "John Smith, Python and FastAPI developer."}
+            {"resume_text": "Siva Kumar, Python and FastAPI developer."}
         )

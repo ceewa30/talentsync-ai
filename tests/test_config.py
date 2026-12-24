@@ -1,5 +1,7 @@
 from pathlib import Path
+
 from pytest import MonkeyPatch
+
 from app.core.config import Settings
 
 

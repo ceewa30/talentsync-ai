@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 
-from app.core.config import settings
 from app.api.health import router as health_router
-from app.api.resumes import router as resume_router
 from app.api.jobs import router as job_router
+from app.api.resumes import router as resume_router
+from app.core.config import settings
 
 app = FastAPI(
     title=settings.APP_NAME,

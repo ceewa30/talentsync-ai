@@ -27,6 +27,6 @@ def parse_resume_with_ai(
     result = chain.invoke({"resume_text": resume_text})
 
     if not isinstance(result, ParsedResume):
-        raise ValueError("AI did not return a valid parsed resume.")
+        raise TypeError("AI did not return a valid parsed resume.")
 
     return result

@@ -37,6 +37,6 @@ def parse_job_with_ai(
     )
 
     if not isinstance(result, ParsedJob):
-        raise ValueError("AI did not return valid job requirements.")
+        raise TypeError("AI did not return valid job requirements.")
 
     return result

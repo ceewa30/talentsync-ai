@@ -1,7 +1,9 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 
@@ -18,7 +20,7 @@ async def health_check():
 
 
 @router.get("/database")
-def database_health(db: Session = Depends(get_db)):
+def database_health(db: Annotated[Session, Depends(get_db)]):
 
     try:
         db.execute(text("SELECT 1"))
