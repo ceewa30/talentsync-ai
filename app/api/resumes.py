@@ -1,19 +1,10 @@
 # from email.policy import HTTP
-from pathlib import Path
-
 import logging
+from pathlib import Path
+from typing import Annotated
 from uuid import UUID
 
-from openai import OpenAIError
-from pydantic import ValidationError
-from langchain_core.exceptions import OutputParserException
-
-from app.services.ai_resume_service import (
-    parse_resume_with_ai,
-)
-
 import pymupdf
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -22,12 +13,18 @@ from fastapi import (
     UploadFile,
     status,
 )
+from langchain_core.exceptions import OutputParserException
+from openai import OpenAIError
+from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.models.resume import Resume
 from app.schemas.resume import ResumeResponse
+from app.services.ai_resume_service import (
+    parse_resume_with_ai,
+)
 from app.services.resume_service import extract_text_from_pdf
 
 logger = logging.getLogger(__name__)
@@ -43,8 +40,8 @@ MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
     status_code=status.HTTP_201_CREATED,
 )
 async def upload_resume(
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
+    file: Annotated[UploadFile, File()],
+    db: Annotated[Session, Depends(get_db)],
 ):
     try:
         # Validate filename and extension
@@ -126,7 +123,7 @@ async def upload_resume(
 )
 def parse_resume(
     resume_id: UUID,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ):
     # Step 1: Retrieve resume
     resume = db.get(Resume, resume_id)
@@ -217,7 +214,7 @@ def parse_resume(
 )
 def get_resume(
     resume_id: UUID,
-    db: Session = Depends(get_db),
+    db: Annotated[Session, Depends(get_db)],
 ):
     resume = db.get(Resume, resume_id)
 

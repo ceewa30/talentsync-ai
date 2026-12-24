@@ -1,6 +1,5 @@
 from langchain_core.prompts import ChatPromptTemplate
 
-
 RESUME_PARSING_PROMPT = ChatPromptTemplate.from_messages(
     [
         (
