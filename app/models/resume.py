@@ -1,5 +1,6 @@
 import uuid
 
+from pgvector.sqlalchemy import VECTOR
 from sqlalchemy import DateTime, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -36,4 +37,14 @@ class Resume(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
+    )
+
+    embedding: Mapped[list[float] | None] = mapped_column(
+        VECTOR(1536),
+        nullable=True,
+    )
+
+    embedding_version: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
     )

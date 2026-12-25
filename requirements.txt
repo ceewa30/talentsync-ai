@@ -16,3 +16,6 @@ alembic
 # PDF
 pymupdf
 python-multipart
+
+# Vector Database
+pgvector

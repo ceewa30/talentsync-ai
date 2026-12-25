@@ -4,6 +4,7 @@ from app.api.health import router as health_router
 from app.api.jobs import router as job_router
 from app.api.matches import router as match_router
 from app.api.resumes import router as resume_router
+from app.api.search import router as search_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -41,3 +42,5 @@ app.include_router(
     prefix="/api/v1/matches",
     tags=["Matches"],
 )
+
+app.include_router(search_router, prefix="/api/v1/search", tags=["Semantic Search"])

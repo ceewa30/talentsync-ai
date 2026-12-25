@@ -192,6 +192,9 @@ def parse_resume(
 
         resume.parsed_data = parsed_resume.model_dump(mode="json")
 
+        resume.embedding = None
+        resume.embedding_version = None
+
         db.commit()
         db.refresh(resume)
 

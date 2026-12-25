@@ -166,6 +166,9 @@ def parse_job(
 
         job.parsed_data = parsed_job.model_dump(mode="json")
 
+        job.embedding = None
+        job.embedding_version = None
+
         db.commit()
         db.refresh(job)
 
