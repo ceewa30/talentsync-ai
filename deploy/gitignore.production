@@ -1,0 +1,12 @@
+# Deployment secrets and local data
+.env.deploy
+.env.deploy.*
+!.env.deploy.example
+.env
+.env.*
+!.env.example
+.venv/
+uploads/
+backups/
+*.dump
+*.sql.gz

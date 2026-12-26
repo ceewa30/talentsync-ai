@@ -1,0 +1,7 @@
+# Replace hostname and hash before use. Never use a plaintext password.
+demo.example.com {
+    basic_auth {
+        demo REPLACE_WITH_CADDY_PASSWORD_HASH
+    }
+    reverse_proxy 127.0.0.1:8080
+}

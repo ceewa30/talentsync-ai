@@ -1,0 +1,31 @@
+# Node dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment variables
+.env
+.env.*
+
+# Git
+.git
+.gitignore
+
+# Tests
+qa/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sensitive files
+**/*.pdf
+**/*.docx
+
+# IDE and macOS
+.vscode/
+.idea/
+.DS_Store

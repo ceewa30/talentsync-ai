@@ -1,0 +1,48 @@
+# Git
+.git
+.github
+.gitignore
+
+# Environment variables
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Testing and coverage
+tests/
+.coverage
+htmlcov/
+
+# Frontend
+frontend/
+
+# Sensitive data
+uploads/
+backups/
+**/*.pdf
+**/*.docx
+**/*.dump
+
+# Logs and temporary files
+**/*.log
+**/*.tmp
+**/*.zip
+
+# IDE and macOS
+.vscode/
+.idea/
+.cursor/
+**/.DS_Store

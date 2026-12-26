@@ -1,27 +1,26 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-
-# Virtual environment
-.venv/
-
 # Environment variables
 .env
+.env.*
+!.env.example
+!.env.deploy.example
 
-# Testing
+# Python
+.venv/
+__pycache__/
+*.pyc
 .pytest_cache/
-.coverage
-htmlcov/
+.ruff_cache/
 
-# IDE
-.idea/
-.vscode/
-.cursor/
+# Frontend
+node_modules/
+frontend/dist/
 
-# OS
-.DS_Store
-
-# Generated files
+# Resume data
 uploads/
-*.log
+backups/
+*.pdf
+*.docx
+*.dump
+
+# macOS
+.DS_Store
