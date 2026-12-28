@@ -1,8 +1,10 @@
+from copy import deepcopy
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from openai import OpenAIError
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -10,7 +12,6 @@ from app.ai.embeddings import (
     EMBEDDING_DIMENSIONS,
     EMBEDDING_VERSION,
 )
-from app.database.connection import get_db
 from app.models.job import Job
 from app.models.resume import Resume
 from app.schemas.parsed_job import ParsedJob
@@ -20,6 +21,8 @@ from app.schemas.search import (
     JobSearchResult,
     SearchRequest,
 )
+from app.security.dependencies import CurrentUser, DBSession, get_current_user
+from app.security.ownership import get_owned
 from app.services.embedding_service import (
     build_job_text,
     build_resume_text,
@@ -27,9 +30,11 @@ from app.services.embedding_service import (
 )
 from app.services.search_service import search_jobs_by_vector
 
-router = APIRouter()
-
-DBSession = Annotated[Session, Depends(get_db)]
+router = APIRouter(
+    prefix="/search",
+    tags=["Semantic Search"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 def generate_vector(text: str) -> list[float]:
@@ -59,9 +64,16 @@ def save_embedding(
     db: Session,
     model: type[Resume] | type[Job],
     record_id: UUID,
+    owner_id: UUID,
 ) -> EmbeddingResponse:
 
-    record = db.get(model, record_id)
+    # Verify resource ownership before calling OpenAI.
+    statement = select(model).where(
+        model.id == record_id,
+        model.owner_id == owner_id,
+    )
+
+    record = db.scalar(statement)
 
     if record is None:
         raise HTTPException(
@@ -75,7 +87,7 @@ def save_embedding(
             detail="Record must be parsed first.",
         )
 
-    snapshot = record.parsed_data
+    snapshot = deepcopy(record.parsed_data)
 
     try:
         if isinstance(record, Resume):
@@ -98,12 +110,18 @@ def save_embedding(
     vector = generate_vector(text)
 
     try:
-        record = db.get(
-            model,
-            record_id,
-            populate_existing=True,
-            with_for_update=True,
+        # Recheck ownership and lock the record before saving.
+        statement = (
+            select(model)
+            .where(
+                model.id == record_id,
+                model.owner_id == owner_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
+
+        record = db.scalar(statement)
 
         if record is None:
             raise HTTPException(
@@ -112,8 +130,6 @@ def save_embedding(
             )
 
         if record.parsed_data != snapshot:
-            db.rollback()
-
             raise HTTPException(
                 status_code=409,
                 detail="Record changed. Generate embedding again.",
@@ -123,6 +139,10 @@ def save_embedding(
         record.embedding_version = EMBEDDING_VERSION
 
         db.commit()
+
+    except HTTPException:
+        db.rollback()
+        raise
 
     except SQLAlchemyError as exc:
         db.rollback()
@@ -146,8 +166,14 @@ def save_embedding(
 def create_resume_embedding(
     resume_id: UUID,
     db: DBSession,
+    user: CurrentUser,
 ):
-    return save_embedding(db, Resume, resume_id)
+    return save_embedding(
+        db=db,
+        model=Resume,
+        record_id=resume_id,
+        owner_id=user.id,
+    )
 
 
 @router.post(
@@ -157,8 +183,14 @@ def create_resume_embedding(
 def create_job_embedding(
     job_id: UUID,
     db: DBSession,
+    user: CurrentUser,
 ):
-    return save_embedding(db, Job, job_id)
+    return save_embedding(
+        db=db,
+        model=Job,
+        record_id=job_id,
+        owner_id=user.id,
+    )
 
 
 @router.post(
@@ -168,12 +200,20 @@ def create_job_embedding(
 def semantic_job_search(
     payload: SearchRequest,
     db: DBSession,
+    user: CurrentUser,
 ):
+    owner_id = user.id
+
+    # Avoid holding the authentication transaction
+    # open while calling the embedding provider.
+    db.rollback()
+
     vector = generate_vector(payload.query)
 
     return search_jobs_by_vector(
         db=db,
         vector=vector,
+        owner_id=owner_id,
         limit=payload.limit,
     )
 
@@ -185,15 +225,15 @@ def semantic_job_search(
 def recommend_jobs(
     resume_id: UUID,
     db: DBSession,
+    user: CurrentUser,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ):
-    resume = db.get(Resume, resume_id)
-
-    if resume is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Resume not found.",
-        )
+    resume = get_owned(
+        db,
+        Resume,
+        resume_id,
+        user,
+    )
 
     if resume.embedding is None or resume.embedding_version != EMBEDDING_VERSION:
         raise HTTPException(
@@ -201,10 +241,9 @@ def recommend_jobs(
             detail="Generate the resume embedding first.",
         )
 
-    vector = [float(value) for value in resume.embedding]
-
     return search_jobs_by_vector(
         db=db,
-        vector=vector,
+        query_embedding=resume.embedding,
+        owner_id=user.id,
         limit=limit,
     )

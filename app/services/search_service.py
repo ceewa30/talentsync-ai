@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,6 +12,8 @@ def search_jobs_by_vector(
     db: Session,
     vector: list[float],
     limit: int = 10,
+    *,
+    owner_id: UUID,
 ) -> list[JobSearchResult]:
 
     distance = Job.embedding.cosine_distance(vector)
@@ -20,9 +24,10 @@ def search_jobs_by_vector(
             Job.title,
             Job.company,
             Job.location,
-            distance.label("cosine_distance"),
+            distance.label("distance"),
         )
         .where(
+            Job.owner_id == owner_id,
             Job.embedding.is_not(None),
             Job.embedding_version == EMBEDDING_VERSION,
         )

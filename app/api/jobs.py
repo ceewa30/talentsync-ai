@@ -4,7 +4,6 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    Depends,
     HTTPException,
     Query,
     status,
@@ -14,11 +13,11 @@ from openai import OpenAIError
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.database.connection import get_db
 from app.models.job import Job
 from app.schemas.job import JobCreate, JobResponse
+from app.security.dependencies import CurrentUser, DBSession
+from app.security.ownership import get_owned
 from app.services.ai_job_service import parse_job_with_ai
 
 router = APIRouter()
@@ -33,13 +32,16 @@ logger = logging.getLogger(__name__)
 )
 def create_job(
     payload: JobCreate,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
 ):
     try:
         job = Job(
             **payload.model_dump(),
             parsed_data={},
         )
+
+        job.owner_id = user.id
 
         db.add(job)
         db.commit()
@@ -64,12 +66,13 @@ def create_job(
     response_model=list[JobResponse],
 )
 def list_jobs(
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
     statement = (
-        select(Job)
+        select(Job, user)
         .order_by(Job.created_at.desc(), Job.id.desc())
         .offset(skip)
         .limit(limit)
@@ -85,17 +88,19 @@ def list_jobs(
 )
 def get_job(
     job_id: UUID,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
 ):
-    job = db.get(Job, job_id)
+    # job = db.get(Job, job_id)
 
-    if job is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Job not found.",
-        )
+    # if job is None:
+    #     raise HTTPException(
+    #         status_code=404,
+    #         detail="Job not found.",
+    #     )
 
-    return job
+    # return job
+    return get_owned(db, Job, job_id, user)
 
 
 # Extract job requirements using AI
@@ -105,7 +110,7 @@ def get_job(
 )
 def parse_job(
     job_id: UUID,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
 ):
     job = db.get(Job, job_id)
 
@@ -192,7 +197,7 @@ def parse_job(
 )
 def delete_job(
     job_id: UUID,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
 ):
     job = db.get(Job, job_id)
 

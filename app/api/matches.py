@@ -4,28 +4,28 @@ from uuid import UUID
 
 from fastapi import (
     APIRouter,
-    Depends,
     HTTPException,
     Query,
+    Response,
     status,
 )
 from langchain_core.exceptions import OutputParserException
 from openai import OpenAIError
 from pydantic import ValidationError
-from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
-from app.database.connection import get_db
 from app.models.job import Job
 from app.models.match import Match
 from app.models.resume import Resume
+from app.models.user import User
 from app.schemas.match import (
     MatchCreate,
     MatchResponse,
 )
 from app.schemas.parsed_job import ParsedJob
 from app.schemas.parsed_resume import ParsedResume
+from app.security.dependencies import CurrentUser, DBSession
+from app.security.ownership import owned_query
 from app.services.ai_matching_service import (
     generate_match_recommendations,
 )
@@ -36,6 +36,18 @@ from app.services.matching_service import (
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+def owned_match_query(user: User):
+    return (
+        owned_query(Match, user)
+        .join(Resume, Match.resume_id == Resume.id)
+        .join(Job, Match.job_id == Job.id)
+        .where(
+            Resume.owner_id == user.id,
+            Job.owner_id == user.id,
+        )
+    )
 
 
 def serialize_match(match: Match) -> MatchResponse:
@@ -58,12 +70,15 @@ def serialize_match(match: Match) -> MatchResponse:
 )
 def create_match(
     payload: MatchCreate,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
 ):
 
-    resume = db.get(
+    resume = db.get_owned(
+        db,
         Resume,
         payload.resume_id,
+        user,
     )
 
     if resume is None:
@@ -72,9 +87,11 @@ def create_match(
             detail="Resume not found.",
         )
 
-    job = db.get(
+    job = db.get_owned(
+        db,
         Job,
         payload.job_id,
+        user,
     )
 
     if job is None:
@@ -159,6 +176,8 @@ def create_match(
             recommendations=recommendations,
         )
 
+        match.owner_id = user.id
+
         db.add(match)
         db.commit()
         db.refresh(match)
@@ -182,9 +201,11 @@ def create_match(
 )
 def get_match(
     match_id: UUID,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
 ):
-    match = db.get(Match, match_id)
+    statement = owned_match_query(user).where(Match.id == match_id)
+    match = db.scalar(statement)
 
     if match is None:
         raise HTTPException(
@@ -192,7 +213,7 @@ def get_match(
             detail="Match not found.",
         )
 
-    return serialize_match(match)
+    return match
 
 
 @router.get(
@@ -200,13 +221,14 @@ def get_match(
     response_model=list[MatchResponse],
 )
 def list_matches(
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
     resume_id: UUID | None = None,
     job_id: UUID | None = None,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ):
-    statement = select(Match)
+    statement = owned_match_query(user)
 
     if resume_id is not None:
         statement = statement.where(Match.resume_id == resume_id)
@@ -223,9 +245,7 @@ def list_matches(
         .limit(limit)
     )
 
-    matches = db.scalars(statement).all()
-
-    return [serialize_match(match) for match in matches]
+    return db.scalars(statement).all()
 
 
 @router.delete(
@@ -234,9 +254,12 @@ def list_matches(
 )
 def delete_match(
     match_id: UUID,
-    db: Annotated[Session, Depends(get_db)],
+    db: DBSession,
+    user: CurrentUser,
 ):
-    match = db.get(Match, match_id)
+    statement = owned_match_query(user).where(Match.id == match_id)
+
+    match = db.scalar(statement)
 
     if match is None:
         raise HTTPException(
@@ -255,3 +278,5 @@ def delete_match(
             status_code=500,
             detail="Failed to delete match.",
         )
+
+    return Response(status_code=204)
