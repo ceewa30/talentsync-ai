@@ -1,6 +1,5 @@
 import logging
 from datetime import UTC, datetime
-from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy.dialects.postgresql import insert
@@ -12,17 +11,22 @@ from app.models.ai_usage import AIUsageDaily
 from app.models.user import User
 from app.security.settings import SecuritySettings
 
+logger = logging.getLogger(__name__)
+
 
 def reserve_ai_request(db: Session, user: User, config: SecuritySettings) -> int:
     """Count an attempted paid operation atomically, even if the AI call fails."""
     today = datetime.now(UTC).date()
-    stmt = (
+
+    statement = (
         insert(AIUsageDaily)
         .values(user_id=user.id, usage_date=today, request_count=1)
         .on_conflict_do_update(
             index_elements=[AIUsageDaily.user_id, AIUsageDaily.usage_date],
-            set_={"request_count": AIUsageDaily.request_count + 1},
-            where=AIUsageDaily.request_count < config.AI_DAILY_REQUEST_LIMIT,
+            set_={
+                "request_count": AIUsageDaily.request_count + 1,
+            },
+            where=(AIUsageDaily.request_count < config.AI_DAILY_REQUEST_LIMIT),
         )
         .returning(AIUsageDaily.request_count)
     )
