@@ -6,14 +6,18 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "email-validator>=2.4.0",
     "fastapi[standard]>=0.168.4",
     "langchain>=1.7.1",
     "langchain-core>=1.9.6",
     "langchain-openai>=1.8.11",
     "openai>=3.74.1",
     "pgvector>=0.5.1",
+    "prometheus-client>=0.27.0",
     "psycopg[binary]>=3.3.10",
+    "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
     "pymupdf>=2.3",
     "python-multipart>=0.0.37",
     "sqlalchemy>=2.1.10",
@@ -25,3 +29,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
