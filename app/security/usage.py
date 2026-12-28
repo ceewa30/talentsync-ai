@@ -1,7 +1,11 @@
+import logging
 from datetime import UTC, datetime
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import Connection
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models.ai_usage import AIUsageDaily
@@ -23,8 +27,31 @@ def reserve_ai_request(db: Session, user: User, config: SecuritySettings) -> int
         .returning(AIUsageDaily.request_count)
     )
     # An independent transaction preserves reservations if the caller rolls back.
-    with Session(bind=db.get_bind()) as quota_db, quota_db.begin():
-        count = quota_db.scalar(stmt)
+    try:
+        bind = db.get_bind()
+
+        engine = bind.engine if isinstance(bind, Connection) else bind
+
+        # Commit the quota independently of the business transaction.
+        with Session(bind=engine) as quota_db, quota_db.begin():
+            count = quota_db.scalar(statement)
+
+    except SQLAlchemyError as exc:
+        logger.error("AI quota service unavailable.")
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI quota service is temporarily unavailable.",
+        ) from exc
+
     if count is None:
-        raise HTTPException(status_code=429, detail="Daily AI request limit reached.")
+        logger.warning("AI daily quota exceeded.")
+
+        raise HTTPException(
+            status_code=429,
+            detail="Daily AI request limit reached.",
+        )
+
+    logger.info("AI request quota reserved.")
+
     return count
