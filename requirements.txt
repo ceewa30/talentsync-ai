@@ -19,3 +19,9 @@ python-multipart
 
 # Vector Database
 pgvector
+
+# Authentication
+PyJWT 
+pwdlib[argon2]
+email-validator 
+prometheus-client
