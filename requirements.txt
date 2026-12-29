@@ -25,3 +25,6 @@ PyJWT
 pwdlib[argon2]
 email-validator 
 prometheus-client
+
+# Monitoring
+prometheus-client
