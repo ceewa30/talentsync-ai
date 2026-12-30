@@ -7,10 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:smoke": "node qa/smoke.mjs"
+    "test:smoke": "node qa/smoke.mjs",
+    "test:auth": "node --test qa/auth.test.mjs"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=24.0.0 <25"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
