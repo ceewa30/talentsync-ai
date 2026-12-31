@@ -1,0 +1,15 @@
+.auth-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #edf3f1; color: #173531; }
+.auth-panel { width: min(100%, 420px); background: white; border: 1px solid #dfe7e6; border-radius: 16px; padding: 32px; box-shadow: 0 18px 55px #17353112; }
+.auth-brand { font-size: 20px; font-weight: 760; margin-bottom: 22px; }
+.auth-brand span { color: #08796d; }
+.auth-panel h1 { margin-bottom: 24px; font-size: 29px; font-weight: 700; letter-spacing: -.6px; }
+.auth-panel form { display: grid; gap: 10px; }
+.auth-panel label { font-size: 14px; font-weight: 650; }
+.auth-panel input { width: 100%; border: 1px solid #bfcfca; border-radius: 7px; padding: 11px 12px; margin-bottom: 8px; color: #173531; background: #fff; }
+.auth-hint { font-size: 13px; color: #536c66; }
+.auth-primary { background: #08796d; color: white; font-weight: 650; border-radius: 8px; padding: 12px; }
+.auth-error { padding: 10px; background: #fff1eb; color: #963d24; border-radius: 7px; font-size: 14px; overflow-wrap: anywhere; }
+.auth-toggle { display: block; margin: 20px auto 0; color: #08796d; font-weight: 650; font-size: 14px; }
+.auth-session { background: #0a302e; color: #fff; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 8px 12px; position: fixed; bottom: 0; right: 0; max-width: 100%; z-index: 100; border-top-left-radius: 8px; font-size: 12px; }
+.auth-session span { overflow: hidden; text-overflow: ellipsis; }
+.auth-session button { color: white; padding: 6px 10px; border: 1px solid #78bcb1; border-radius: 4px; white-space: nowrap; }

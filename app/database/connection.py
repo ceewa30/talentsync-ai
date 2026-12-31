@@ -5,7 +5,12 @@ from app.core.config import settings
 
 # Create database engine
 
-engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True, echo=settings.DEBUG)
+engine = create_engine(
+    settings.DATABASE_URL, 
+    echo=False,
+    hide_parameters=True,
+    pool_pre_ping=True,
+    )
 
 # Create database connection
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)

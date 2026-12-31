@@ -21,9 +21,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.models.resume import Resume
 from app.schemas.resume import ResumeResponse
-from app.security.dependencies import CurrentUser, DBSession
+from app.security.dependencies import (
+    CurrentUser,
+    DBSession,
+    SecurityConfig,
+)
+from app.security.metrics import measure_ai_operation
 from app.security.ownership import get_owned
 from app.security.upload import validate_pdf_upload
+from app.security.usage import reserve_ai_request
 from app.services.ai_resume_service import parse_resume_with_ai
 from app.services.resume_service import extract_text_from_pdf
 
@@ -122,6 +128,7 @@ def parse_resume(
     resume_id: UUID,
     db: DBSession,
     user: CurrentUser,
+    config: SecurityConfig,
 ):
     # Step 1: Verify ownership.
     owner_id = user.id
@@ -152,9 +159,16 @@ def parse_resume(
     # Step 3: Release the read transaction.
     db.rollback()
 
+    reserve_ai_request(
+        db=db,
+        user_id=owner_id,
+        config=config,
+    )
+
     # Step 4: Process resume using AI.
     try:
-        parsed_resume = parse_resume_with_ai(resume_text)
+        with measure_ai_operation("resume_parse"):
+            parsed_resume = parse_resume_with_ai(resume_text)
 
     except OpenAIError as exc:
         logger.error("OpenAI resume parsing request failed.")

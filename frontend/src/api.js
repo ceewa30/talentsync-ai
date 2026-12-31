@@ -1,36 +1,52 @@
-const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
+import {
+  API_BASE, SESSION_EXPIRED, authHeaders, clearSessionIfCurrent, getActiveSession, updateSessionUserIfCurrent,
+} from './auth.js'
 
 function describeError(data, status) {
-  const detail = data?.detail
-  if (typeof detail === 'string') return detail
-  if (Array.isArray(detail)) {
-    return detail.map((item) => `${item.loc?.join('.') || 'Input'}: ${item.msg || 'Invalid value'}`).join('; ')
-  }
-  return `Request failed (HTTP ${status}). Check the FastAPI terminal.`
+  if (status === 403) return 'You do not have permission to perform this operation.'
+  if (status >= 500) return `Server request failed (HTTP ${status}). Please try again later.`
+  if (typeof data?.detail === 'string') return data.detail
+  if (Array.isArray(data?.detail)) return 'Please check the submitted fields.'
+  return `Request failed (HTTP ${status}).`
 }
 
-async function request(path, { method = 'GET', body, signal } = {}) {
+async function request(path, { method = 'GET', body, signal, publicRequest = false } = {}) {
+  const session = getActiveSession()
+  if (!publicRequest && !session) throw new Error(SESSION_EXPIRED)
+  const multipart = body instanceof FormData
+  const assertCurrent = () => {
+    if (session !== getActiveSession()) throw new Error(SESSION_EXPIRED)
+  }
   let response
   try {
-    response = await fetch(`${base}${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       method,
       signal,
-      headers: body !== undefined && !(body instanceof FormData)
-        ? { 'Content-Type': 'application/json', Accept: 'application/json' }
-        : { Accept: 'application/json' },
-      body: body === undefined ? undefined :
-        body instanceof FormData ? body : JSON.stringify(body),
+      cache: 'no-store',
+      credentials: 'omit',
+      headers: {
+        Accept: 'application/json',
+        ...authHeaders(session),
+        ...(body !== undefined && !multipart ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
+    assertCurrent()
     throw new Error('Cannot reach FastAPI. Start the backend and check its address.')
   }
 
+  if (response.status === 401) {
+    clearSessionIfCurrent(session)
+    throw new Error(SESSION_EXPIRED)
+  }
+  // Ignore responses if logout, expiration or account switching occurred during fetch.
+  assertCurrent()
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
-  if (!response.ok) {
-    throw new Error(describeError(data, response.status))
-  }
+  assertCurrent()
+  if (!response.ok) throw new Error(describeError(data, response.status))
   if (data === null) throw new Error('FastAPI returned an unexpected response. Check the API base URL.')
   return data
 }
@@ -38,7 +54,23 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 const segment = (value) => encodeURIComponent(value)
 
 export const api = {
-  health: (signal) => request('/health', { signal }),
+  health: (signal) => request('/health', { signal, publicRequest: true }),
+  getAIUsage: (signal) => request('/auth/usage', { signal }),
+  updateProfile: async (displayName) => {
+    const session = getActiveSession()
+    const profile = await request('/auth/me', {
+      method: 'PATCH', body: { display_name: displayName },
+    })
+    if (!updateSessionUserIfCurrent(session, profile)) throw new Error(SESSION_EXPIRED)
+    return profile
+  },
+  changePassword: async (currentPassword, newPassword) => {
+    const session = getActiveSession()
+    await request('/auth/password', {
+      method: 'POST', body: { current_password: currentPassword, new_password: newPassword },
+    })
+    clearSessionIfCurrent(session, 'Password changed. Please sign in with your new password.')
+  },
   uploadResume: (file) => {
     const body = new FormData()
     body.append('file', file)

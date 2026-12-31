@@ -1,8 +1,5 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
-
 from alembic import context
 
 # this is the Alembic Config object, which provides
@@ -25,13 +22,29 @@ target_metadata = None
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
 
+import app.models  # noqa: F401
 from app.core.config import settings
 from app.database.base import Base
 
 # Import models so Alembic can discover them
-from app.models import Resume, Job, Match
 
 target_metadata = Base.metadata
+
+expected_tables = {
+    "ai_usage_daily",
+    "jobs",
+    "matches",
+    "resumes",
+    "users",
+}
+
+missing_tables = expected_tables - set(target_metadata.tables)
+
+if missing_tables:
+    raise RuntimeError(
+        f"SQLAlchemy metadata is missing tables: "
+        f"{sorted(missing_tables)}"
+    )
 
 
 def run_migrations_offline() -> None:
@@ -60,6 +73,7 @@ def run_migrations_offline() -> None:
 
 from sqlalchemy import create_engine
 from sqlalchemy.pool import NullPool
+
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.

@@ -9,7 +9,7 @@ class UserCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: EmailStr
-    password: SecretStr = Field(min_length=12, max_length=128)
+    password: SecretStr = Field(min_length=15, max_length=128)
 
 
 class LoginRequest(BaseModel):
@@ -24,6 +24,7 @@ class UserResponse(BaseModel):
 
     id: UUID
     email: EmailStr
+    display_name: str | None = None
     role: Literal["user", "admin"]
     is_active: bool
     created_at: datetime

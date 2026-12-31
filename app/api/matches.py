@@ -24,8 +24,14 @@ from app.schemas.match import (
 )
 from app.schemas.parsed_job import ParsedJob
 from app.schemas.parsed_resume import ParsedResume
-from app.security.dependencies import CurrentUser, DBSession
+from app.security.dependencies import (
+    CurrentUser,
+    DBSession,
+    SecurityConfig,
+)
+from app.security.metrics import measure_ai_operation
 from app.security.ownership import owned_query
+from app.security.usage import reserve_ai_request
 from app.services.ai_matching_service import (
     generate_match_recommendations,
 )
@@ -72,6 +78,7 @@ def create_match(
     payload: MatchCreate,
     db: DBSession,
     user: CurrentUser,
+    config: SecurityConfig,
 ):
 
     resume = db.get_owned(
@@ -141,13 +148,19 @@ def create_match(
     recommendations = {}
 
     if payload.generate_recommendations:
+        reserve_ai_request(
+            db=db,
+            user_id=user.id,
+            config=config,
+        )
         try:
-            ai_result = generate_match_recommendations(
-                resume=parsed_resume,
-                job=parsed_job,
-                match_score=score,
-                match_details=details,
-            )
+            with measure_ai_operation("match_recommendations"):
+                ai_result = generate_match_recommendations(
+                    resume=parsed_resume,
+                    job=parsed_job,
+                    match_score=score,
+                    match_details=details,
+                )
 
             recommendations = ai_result.model_dump(mode="json")
 

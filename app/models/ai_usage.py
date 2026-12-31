@@ -14,7 +14,10 @@ class AIUsageDaily(Base):
     )
 
     user_id: Mapped[UUID] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
     )
     usage_date: Mapped[date] = mapped_column(Date, primary_key=True)
+
     request_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

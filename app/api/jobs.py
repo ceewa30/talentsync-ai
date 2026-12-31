@@ -23,6 +23,7 @@ from app.security.dependencies import (
     DBSession,
     SecurityConfig,
 )
+from app.security.metrics import measure_ai_operation
 from app.security.ownership import get_owned, owned_query
 from app.security.usage import reserve_ai_request
 from app.services.ai_job_service import parse_job_with_ai
@@ -155,12 +156,13 @@ def parse_job(
 
     # Step 5: Extract job requirements using OpenAI.
     try:
-        parsed_job = parse_job_with_ai(
-            job_description=description,
-            title=title,
-            company=company,
-            location=location,
-        )
+        with measure_ai_operation("job_parse"):
+            parsed_job = parse_job_with_ai(
+                job_description=description,
+                title=title,
+                company=company,
+                location=location,
+            )
 
     except OpenAIError as exc:
         logger.error("AI job parsing request failed.")

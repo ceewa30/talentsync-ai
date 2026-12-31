@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.models.ai_usage import AIUsageDaily
 from app.models.user import User
+from app.security.metrics import record_quota_outcome
 from app.security.settings import SecuritySettings
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,8 @@ def reserve_ai_request(db: Session, user: User, config: SecuritySettings) -> int
             count = quota_db.scalar(statement)
 
     except SQLAlchemyError as exc:
+        record_quota_outcome("unavailable")
+
         logger.error("AI quota service unavailable.")
 
         raise HTTPException(
@@ -49,12 +52,15 @@ def reserve_ai_request(db: Session, user: User, config: SecuritySettings) -> int
         ) from exc
 
     if count is None:
+        record_quota_outcome("denied")
+
         logger.warning("AI daily quota exceeded.")
 
         raise HTTPException(
             status_code=429,
             detail="Daily AI request limit reached.",
         )
+    record_quota_outcome("granted")
 
     logger.info("AI request quota reserved.")
 

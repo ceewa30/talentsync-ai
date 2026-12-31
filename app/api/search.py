@@ -21,8 +21,16 @@ from app.schemas.search import (
     JobSearchResult,
     SearchRequest,
 )
-from app.security.dependencies import CurrentUser, DBSession, get_current_user
+from app.security.dependencies import (
+    CurrentUser,
+    DBSession,
+    SecurityConfig,
+    get_current_user,
+)
+from app.security.metrics import measure_ai_operation
 from app.security.ownership import get_owned
+from app.security.settings import SecuritySettings
+from app.security.usage import reserve_ai_request
 from app.services.embedding_service import (
     build_job_text,
     build_resume_text,
@@ -65,6 +73,7 @@ def save_embedding(
     model: type[Resume] | type[Job],
     record_id: UUID,
     owner_id: UUID,
+    config: SecuritySettings,
 ) -> EmbeddingResponse:
 
     # Verify resource ownership before calling OpenAI.
@@ -107,7 +116,16 @@ def save_embedding(
     # Release the database transaction before OpenAI call.
     db.rollback()
 
-    vector = generate_vector(text)
+    reserve_ai_request(
+        db=db,
+        user_id=owner_id,
+        config=config,
+    )
+
+    operation = "resume_embedding" if model is Resume else "job_embedding"
+
+    with measure_ai_operation(operation):
+        vector = generate_vector(text)
 
     try:
         # Recheck ownership and lock the record before saving.
@@ -167,12 +185,14 @@ def create_resume_embedding(
     resume_id: UUID,
     db: DBSession,
     user: CurrentUser,
+    config: SecurityConfig,
 ):
     return save_embedding(
         db=db,
         model=Resume,
         record_id=resume_id,
         owner_id=user.id,
+        config=config,
     )
 
 
@@ -184,12 +204,14 @@ def create_job_embedding(
     job_id: UUID,
     db: DBSession,
     user: CurrentUser,
+    config: SecurityConfig,
 ):
     return save_embedding(
         db=db,
         model=Job,
         record_id=job_id,
         owner_id=user.id,
+        config=config,
     )
 
 
@@ -201,6 +223,7 @@ def semantic_job_search(
     payload: SearchRequest,
     db: DBSession,
     user: CurrentUser,
+    config: SecurityConfig,
 ):
     owner_id = user.id
 
@@ -208,7 +231,14 @@ def semantic_job_search(
     # open while calling the embedding provider.
     db.rollback()
 
-    vector = generate_vector(payload.query)
+    reserve_ai_request(
+        db=db,
+        user_id=owner_id,
+        config=config,
+    )
+
+    with measure_ai_operation("job_search_embedding"):
+        vector = generate_vector(payload.query)
 
     return search_jobs_by_vector(
         db=db,

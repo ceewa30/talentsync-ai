@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium } from 'playwright'
 
-const env = { ...process.env, TALENTSYNC_API_TARGET: 'http://127.0.0.1:8100' }
+const env = { ...process.env, VITE_API_BASE_URL: '/api/v1', TALENTSYNC_API_TARGET: 'http://127.0.0.1:8100' }
 const mock = spawn('python3', ['qa/mock_api.py'], { stdio: 'inherit' })
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', '5174', '--strictPort'], { env, stdio: 'inherit' })
 let browser
@@ -25,7 +25,13 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
   const pageErrors = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
-  await page.goto('http://127.0.0.1:5174')
+  const origin = 'http://127.0.0.1:5174'
+  await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+  await page.goto(origin)
+  await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+  await page.getByLabel('Email').fill('demo@example.com')
+  await page.getByLabel('Password').fill('synthetic-password-for-smoke-test')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.getByRole('button', { name: 'API connected' }).waitFor()
   if (process.env.QA_SCREENSHOTS) await page.screenshot({ path: process.env.QA_SCREENSHOTS + '/overview.png', fullPage: true })
   await page.getByRole('button', { name: 'Resumes', exact: true }).click()
@@ -77,8 +83,12 @@ try {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   assert.equal(overflow, false, 'Mobile viewport must not horizontally overflow.')
   if (process.env.QA_SCREENSHOTS) await page.screenshot({ path: process.env.QA_SCREENSHOTS + '/mobile.png', fullPage: true })
+  await page.getByRole('button', { name: 'Account and profile settings' }).click()
+  await page.getByRole('button', { name: 'Sign out all sessions' }).click()
+  await page.getByRole('heading', { name: 'Sign in' }).waitFor()
+  assert.equal(await page.locator('.app-shell').count(), 0)
   assert.deepEqual(pageErrors, [])
-  console.log('PASS: mock upload, resume parsing, embedding, job creation/parsing, matching with recommendations, semantic search, resume search, history, and mobile layout.')
+  console.log('PASS: mock login/logout, upload, resume parsing, embedding, job creation/parsing, matching with recommendations, semantic search, resume search, history, and mobile layout.')
 } finally {
   await browser?.close()
   vite.kill()

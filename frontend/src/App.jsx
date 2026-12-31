@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { api } from './api.js'
 import { Status } from './components/UI.jsx'
+import AccountMenu from './components/AccountMenu.jsx'
 import Overview from './pages/Overview.jsx'
 import Resumes from './pages/Resumes.jsx'
 import Jobs from './pages/Jobs.jsx'
@@ -187,7 +188,7 @@ function App() {
     </aside>
     <div className="main-shell">
       <header className="topbar"><div className="breadcrumb"><button className="icon-button mobile-menu" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={22} /></button><span>Workspace</span><ChevronRight size={15} /><strong>{navigation.find((item) => item.id === page)?.label}</strong></div>
-        <button className={`connection-button ${connection}`} onClick={checkApi} disabled={connection === 'checking' || !!busy} title="Recheck API connectivity">{connection === 'online' ? <CheckCircle2 size={17} /> : connection === 'offline' ? <CircleAlert size={17} /> : <RefreshCw size={17} className="animate-spin" />}{connLabel}</button></header>
+        <div className="topbar-actions"><button className={`connection-button ${connection}`} onClick={checkApi} disabled={connection === 'checking' || !!busy} title="Recheck API connectivity">{connection === 'online' ? <CheckCircle2 size={17} /> : connection === 'offline' ? <CircleAlert size={17} /> : <RefreshCw size={17} className="animate-spin" />}{connLabel}</button><AccountMenu /></div></header>
       <main className="main-content">
         {connection === 'offline' && <div className="notice notice-info"><CircleAlert size={18} /><span>Backend unavailable. Start FastAPI on port 8000 and click the connection status to retry.</span></div>}
         {notice && <div className="dismissible"><Status status={notice.status}>{notice.message}</Status><button aria-label="Dismiss notification" onClick={() => setNotice(null)}><X size={16} /></button></div>}
