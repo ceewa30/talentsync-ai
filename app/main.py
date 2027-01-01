@@ -64,4 +64,8 @@ app.include_router(
     tags=["Matches"],
 )
 
-app.include_router(search_router, prefix="/api/v1/search", tags=["Semantic Search"])
+app.include_router(
+    search_router, 
+    prefix="/api/v1", 
+    tags=["Semantic Search"]
+    )

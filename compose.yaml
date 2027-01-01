@@ -12,6 +12,13 @@ x-backend: &backend
     DATABASE_URL: "postgresql+psycopg://talentsync_user:${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}@db:5432/talentsync_db"
     OPENAI_API_KEY: "${OPENAI_API_KEY:?Set OPENAI_API_KEY}"
     OPENAI_MODEL: "${OPENAI_MODEL:?Set OPENAI_MODEL}"
+    # Authentication and security
+    JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET}"
+    JWT_ISSUER: "${JWT_ISSUER:-talentsync-ai}"
+    JWT_AUDIENCE: "${JWT_AUDIENCE:-talentsync-api}"
+    ACCESS_TOKEN_MINUTES: "${ACCESS_TOKEN_MINUTES:-15}"
+    ALLOW_SIGNUP: "${ALLOW_SIGNUP:-false}"
+    AI_DAILY_REQUEST_LIMIT: "${AI_DAILY_REQUEST_LIMIT:-20}"
   logging:
     driver: json-file
     options:

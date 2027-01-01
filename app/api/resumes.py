@@ -161,7 +161,7 @@ def parse_resume(
 
     reserve_ai_request(
         db=db,
-        user_id=owner_id,
+        user=user,
         config=config,
     )
 

@@ -28,3 +28,6 @@ prometheus-client
 
 # Monitoring
 prometheus-client
+
+# FrontEnd
+npm

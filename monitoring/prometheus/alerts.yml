@@ -1,0 +1,51 @@
+groups:
+  - name: talentsync-api
+    rules:
+      - alert: TalentSyncScrapeDown
+        expr: up{job="talentsync-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TalentSync API metrics target is unreachable"
+          description: "Prometheus could not scrape the backend for one minute."
+
+      - alert: TalentSyncHighServerErrorRate
+        expr: |
+          (
+            sum(rate(talentsync_http_requests_total{job="talentsync-api",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(talentsync_http_requests_total{job="talentsync-api"}[5m])), 0.000001)
+          ) > 0.05
+          and
+          sum(rate(talentsync_http_requests_total{job="talentsync-api"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TalentSync server error ratio exceeds 5%"
+          description: "Error ratio stayed above the threshold under sustained traffic."
+
+      - alert: TalentSyncHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(talentsync_http_request_duration_seconds_bucket{job="talentsync-api",method="GET",route=~"/api/v1/(health|database|auth/me|auth/usage|jobs/|matches/)"}[5m]))
+          ) > 2
+          and
+          sum(rate(talentsync_http_request_duration_seconds_count{job="talentsync-api",method="GET",route=~"/api/v1/(health|database|auth/me|auth/usage|jobs/|matches/)"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TalentSync p95 latency exceeds 2 seconds"
+          description: "The sample monitors selected ordinary GET routes; tune for your actual route templates."
+
+      - alert: TalentSyncQuotaDeniedBurst
+        expr: sum(increase(talentsync_ai_quota_reservations_total{job="talentsync-api",outcome="denied"}[5m])) > 5
+        for: 1m
+        labels:
+          severity: info
+        annotations:
+          summary: "Multiple AI requests were denied by quota"
+          description: "Review usage patterns; denial alone does not prove abuse."

@@ -30,7 +30,7 @@ from app.security.dependencies import (
     SecurityConfig,
 )
 from app.security.metrics import measure_ai_operation
-from app.security.ownership import owned_query
+from app.security.ownership import get_owned, owned_query
 from app.security.usage import reserve_ai_request
 from app.services.ai_matching_service import (
     generate_match_recommendations,
@@ -81,11 +81,11 @@ def create_match(
     config: SecurityConfig,
 ):
 
-    resume = db.get_owned(
-        db,
-        Resume,
-        payload.resume_id,
-        user,
+    resume = get_owned(
+        db=db,
+        model=Resume,
+        resource_id=payload.resume_id,
+        user=user,
     )
 
     if resume is None:
@@ -94,11 +94,11 @@ def create_match(
             detail="Resume not found.",
         )
 
-    job = db.get_owned(
-        db,
-        Job,
-        payload.job_id,
-        user,
+    job = get_owned(
+        db=db,
+        model=Job,
+        resource_id=payload.job_id,
+        user=user,
     )
 
     if job is None:
@@ -150,7 +150,7 @@ def create_match(
     if payload.generate_recommendations:
         reserve_ai_request(
             db=db,
-            user_id=user.id,
+            user=user,
             config=config,
         )
         try:

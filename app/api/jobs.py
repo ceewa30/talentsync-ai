@@ -150,7 +150,7 @@ def parse_job(
     # Step 4: Reserve one paid AI operation.
     reserve_ai_request(
         db=db,
-        user_id=owner_id,
+        user=user,
         config=config,
     )
 

@@ -1,0 +1,57 @@
+--- a/frontend/src/api.js
++++ b/frontend/src/api.js
+@@ -1,3 +1,5 @@
++import { authHeaders, clearSessionIfCurrent, getSession } from './auth.js'
++
+ const base = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
+ 
+ function describeError(data, status) {
+@@ -10,14 +12,18 @@
+ }
+ 
+ async function request(path, { method = 'GET', body, signal } = {}) {
++  const session = getSession()
+   let response
+   try {
+     response = await fetch(`${base}${path}`, {
+       method,
+       signal,
+-      headers: body !== undefined && !(body instanceof FormData)
+-        ? { 'Content-Type': 'application/json', Accept: 'application/json' }
+-        : { Accept: 'application/json' },
++      cache: 'no-store',
++      headers: {
++        Accept: 'application/json',
++        ...authHeaders(session),
++        ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
++      },
+       body: body === undefined ? undefined :
+         body instanceof FormData ? body : JSON.stringify(body),
+     })
+@@ -26,8 +32,11 @@
+     throw new Error('Cannot reach FastAPI. Start the backend and check its address.')
+   }
+ 
++  if (response.status === 401 && session) clearSessionIfCurrent(session)
++  if (session !== getSession()) throw new Error('Your session has changed. Please sign in again.')
+   if (response.status === 204) return null
+   const data = await response.json().catch(() => null)
++  if (session !== getSession()) throw new Error('Your session has changed. Please sign in again.')
+   if (!response.ok) {
+     throw new Error(describeError(data, response.status))
+   }
+--- a/frontend/src/main.jsx
++++ b/frontend/src/main.jsx
+@@ -1,10 +1,11 @@
+ import React from 'react'
+ import { createRoot } from 'react-dom/client'
+ import App from './App.jsx'
++import AuthGate from './components/AuthGate.jsx'
+ import './index.css'
+ 
+ createRoot(document.getElementById('root')).render(
+   <React.StrictMode>
+-    <App />
++    <AuthGate><App /></AuthGate>
+   </React.StrictMode>,
+ )

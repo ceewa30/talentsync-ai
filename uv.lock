@@ -1267,6 +1267,15 @@ wheels = [
 ]
 
 [[package]]
+name = "npm"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "optional-django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ca/4d/7d59d82b777f3f7a1128608195655a1b36c1de89c292363d53d52d92a807/npm-0.1.1.tar.gz", hash = "sha256:84aefc83a3486d034c4c14f8bcd4b746b95b529289b0d042c268f6201c3034e9", size = 2521, upload-time = "2015-03-22T10:19:15.831Z" }
+
+[[package]]
 name = "numpy"
 version = "2.5.5"
 source = { registry = "https://pypi.org/simple" }
@@ -1499,6 +1508,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/c7/23/48b8eaade2d11e6e7
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2b/49/509e73f2c0836283e7b10257b5d1bc700e932b0ed6cf260db4586509bc1d/opentelemetry_semantic_conventions-0.67b2-py3-none-any.whl", hash = "sha256:aae493a3c8c5947a905bc4ed4983b2a38d149f312e5cf43098bb697abcb3d8c5", size = 223063, upload-time = "2026-12-17T10:11:14.784Z" },
 ]
+
+[[package]]
+name = "optional-django"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/da/9e/b9b6a3854c613da94d695a2a52ca70ad1f0c65337c1b6e37f5f447964d19/optional-django-0.1.0.tar.gz", hash = "sha256:77d6b9fb74bda30583e1af4683a39e0af725cea6003252bba75838f4939326c5", size = 9530, upload-time = "2015-03-22T10:10:14.628Z" }
 
 [[package]]
 name = "ormsgpack"
@@ -2462,6 +2477,7 @@ dependencies = [
     { name = "langchain" },
     { name = "langchain-core" },
     { name = "langchain-openai" },
+    { name = "npm" },
     { name = "openai" },
     { name = "pgvector" },
     { name = "prometheus-client" },
@@ -2489,6 +2505,7 @@ requires-dist = [
     { name = "langchain", specifier = ">=1.7.1" },
     { name = "langchain-core", specifier = ">=1.9.6" },
     { name = "langchain-openai", specifier = ">=1.8.11" },
+    { name = "npm", specifier = ">=0.1.1" },
     { name = "openai", specifier = ">=3.74.1" },
     { name = "pgvector", specifier = ">=0.5.1" },
     { name = "prometheus-client", specifier = ">=0.27.0" },

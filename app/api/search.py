@@ -14,6 +14,7 @@ from app.ai.embeddings import (
 )
 from app.models.job import Job
 from app.models.resume import Resume
+from app.models.user import User
 from app.schemas.parsed_job import ParsedJob
 from app.schemas.parsed_resume import ParsedResume
 from app.schemas.search import (
@@ -73,6 +74,7 @@ def save_embedding(
     model: type[Resume] | type[Job],
     record_id: UUID,
     owner_id: UUID,
+    user: User,
     config: SecuritySettings,
 ) -> EmbeddingResponse:
 
@@ -118,7 +120,7 @@ def save_embedding(
 
     reserve_ai_request(
         db=db,
-        user_id=owner_id,
+        user=user,
         config=config,
     )
 
@@ -191,6 +193,7 @@ def create_resume_embedding(
         db=db,
         model=Resume,
         record_id=resume_id,
+        user=user,
         owner_id=user.id,
         config=config,
     )
@@ -210,6 +213,7 @@ def create_job_embedding(
         db=db,
         model=Job,
         record_id=job_id,
+        user=user,
         owner_id=user.id,
         config=config,
     )
@@ -233,7 +237,7 @@ def semantic_job_search(
 
     reserve_ai_request(
         db=db,
-        user_id=owner_id,
+        user=user,
         config=config,
     )
 

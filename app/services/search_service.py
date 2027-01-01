@@ -24,7 +24,7 @@ def search_jobs_by_vector(
             Job.title,
             Job.company,
             Job.location,
-            distance.label("distance"),
+            distance.label("cosine_distance"),
         )
         .where(
             Job.owner_id == owner_id,
