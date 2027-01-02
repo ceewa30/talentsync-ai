@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class MatchCreate(BaseModel):
@@ -50,8 +50,16 @@ class MatchResponse(BaseModel):
     scoring_version: str
 
     match_details: MatchDetails
-    recommendations: MatchRecommendations | None
+    recommendations: MatchRecommendations | None = None
 
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("recommendations", mode="before")
+    @classmethod
+    def normalize_recommendations(cls, value):
+        if value == {}:
+            return None
+
+        return value
